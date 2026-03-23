@@ -1,23 +1,50 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calculator, Sparkles, ArrowRight, CheckCircle2, DollarSign, Clock, ListChecks, Loader2 } from 'lucide-react';
+import { Calculator, Sparkles, ArrowRight, CheckCircle2, DollarSign, Clock, ListChecks, Loader2, XCircle } from 'lucide-react';
 import { getProjectEstimate } from '../services/geminiService';
 
 export default function Estimator() {
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [estimate, setEstimate] = useState<any>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleEstimate = async () => {
     if (!description.trim()) return;
+    
+    // Cancel any existing request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    
     setLoading(true);
+    setEstimate(null);
+
     try {
-      const data = await getProjectEstimate(description);
+      const data = await getProjectEstimate(description, controller.signal);
       setEstimate(data);
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        console.log('Estimate request cancelled');
+      } else {
+        console.error(error);
+      }
     } finally {
+      if (abortControllerRef.current === controller) {
+        setLoading(false);
+        abortControllerRef.current = null;
+      }
+    }
+  };
+
+  const handleCancel = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
       setLoading(false);
+      abortControllerRef.current = null;
     }
   };
 
@@ -43,21 +70,32 @@ export default function Estimator() {
             className="w-full h-40 bg-slate-950 border border-slate-800 rounded-2xl p-6 text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 resize-none transition-all"
           />
         </div>
-        <button 
-          onClick={handleEstimate}
-          disabled={loading || !description.trim()}
-          className="w-full py-4 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold rounded-2xl flex items-center justify-center gap-3 transition-all text-lg shadow-xl shadow-amber-500/20"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="animate-spin" size={24} /> Analyzing Project...
-            </>
-          ) : (
-            <>
-              Generate Estimate <ArrowRight size={24} />
-            </>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button 
+            onClick={handleEstimate}
+            disabled={loading || !description.trim()}
+            className="flex-1 py-4 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold rounded-2xl flex items-center justify-center gap-3 transition-all text-lg shadow-xl shadow-amber-500/20"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin" size={24} /> Analyzing Project...
+              </>
+            ) : (
+              <>
+                Generate Estimate <ArrowRight size={24} />
+              </>
+            )}
+          </button>
+          
+          {loading && (
+            <button 
+              onClick={handleCancel}
+              className="py-4 px-6 bg-slate-800 hover:bg-rose-500/20 hover:text-rose-500 border border-slate-700 hover:border-rose-500/50 text-slate-400 font-bold rounded-2xl flex items-center justify-center gap-2 transition-all group"
+            >
+              <XCircle size={24} className="group-hover:scale-110 transition-transform" /> Cancel
+            </button>
           )}
-        </button>
+        </div>
       </div>
 
       <AnimatePresence>

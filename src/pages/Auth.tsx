@@ -13,6 +13,7 @@ import {
   Briefcase,
   Building2
 } from 'lucide-react';
+import { storage } from '../services/storage';
 
 type AuthMode = 'login' | 'signup';
 type UserRole = 'customer' | 'worker' | 'contractor';
@@ -26,14 +27,80 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
     
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const email = formData.get('email') as string;
+    const name = formData.get('name') as string;
+
     // Simulate auth and save user with role
-    const mockUser = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: mode === 'signup' ? (e.currentTarget as any).elements[0].value : 'Mohammed Amaan',
-      email: (e.currentTarget as any).elements[mode === 'signup' ? 2 : 0].value,
-      role: mode === 'signup' ? role : 'admin',
-      avatar: `https://picsum.photos/seed/${Math.random()}/100/100`
-    };
+    let mockUser: any;
+
+    if (mode === 'login') {
+      // Check if user exists in storage
+      const existingUser = storage.getUserByEmail(email);
+      
+      if (existingUser) {
+        mockUser = existingUser;
+      } else if (email.toLowerCase().includes('adnan')) {
+        // Special case for Adnan as requested
+        mockUser = {
+          id: 'worker-adnan',
+          name: 'Adnan Shaikh',
+          email: email,
+          role: 'worker',
+          avatar: 'https://picsum.photos/seed/adnan/100/100'
+        };
+        storage.saveUser(mockUser);
+      } else if (email.toLowerCase().includes('admin')) {
+        mockUser = {
+          id: 'admin-1',
+          name: 'Mohammed Adnan',
+          email: email,
+          role: 'admin',
+          avatar: 'https://picsum.photos/seed/admin/100/100'
+        };
+        storage.saveUser(mockUser);
+      } else {
+        // Default for new login without signup (for demo convenience)
+        mockUser = {
+          id: Math.random().toString(36).substr(2, 9),
+          name: 'Guest User',
+          email: email,
+          role: 'customer',
+          avatar: `https://picsum.photos/seed/${Math.random()}/100/100`
+        };
+        storage.saveUser(mockUser);
+      }
+    } else {
+      mockUser = {
+        id: Math.random().toString(36).substr(2, 9),
+        name: name || 'New User',
+        email: email,
+        role: role,
+        avatar: `https://picsum.photos/seed/${Math.random()}/100/100`
+      };
+
+      // Save user to general users list
+      storage.saveUser(mockUser);
+
+      // If signing up as a worker, add to workers list immediately
+      if (role === 'worker') {
+        storage.addWorker({
+          name: mockUser.name,
+          specialty: 'New Worker', // Default specialty
+          hourlyRate: 0, // Will be updated later
+          phone: '+910000000000', // Default phone
+          image: mockUser.avatar
+        });
+      } else if (role === 'contractor') {
+        storage.addContractor({
+          name: mockUser.name,
+          companyName: 'New Construction Co.',
+          specialty: 'General Contractor',
+          image: mockUser.avatar,
+          phone: '+910000000000'
+        });
+      }
+    }
 
     setTimeout(() => {
       localStorage.setItem('buildflow_user', JSON.stringify(mockUser));
@@ -59,6 +126,11 @@ export default function Auth() {
           <p className="text-slate-400 text-sm">
             {mode === 'login' ? 'Enter your details to access BuildFlow' : 'Join our construction ecosystem today'}
           </p>
+          {mode === 'login' && (
+            <p className="text-[10px] text-amber-500/50 mt-2">
+              Tip: Use an email with "admin" to log in as administrator.
+            </p>
+          )}
         </div>
 
         <div className="flex p-1 bg-slate-950 rounded-2xl mb-8">
@@ -89,7 +161,7 @@ export default function Auth() {
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Full Name</label>
                   <div className="relative">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                    <input required type="text" placeholder="John Doe" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
+                    <input required name="name" type="text" placeholder="John Doe" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
                   </div>
                 </div>
 
@@ -121,7 +193,7 @@ export default function Auth() {
             <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-              <input required type="email" placeholder="name@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
+              <input required name="email" type="email" placeholder="name@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
             </div>
           </div>
 

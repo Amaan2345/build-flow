@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { UserPlus, Briefcase, Phone, Mail, MapPin, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
+import { storage } from '../services/storage';
 
 export default function WorkerRegistration() {
   const [loading, setLoading] = useState(false);
@@ -9,6 +10,34 @@ export default function WorkerRegistration() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const name = formData.get('name') as string;
+    const specialty = formData.get('specialty') as string;
+    const hourlyRate = Number(formData.get('hourlyRate'));
+    const email = formData.get('email') as string;
+    const phone = formData.get('phone') as string;
+
+    // Save to storage
+    storage.addWorker({
+      name: name,
+      specialty,
+      hourlyRate,
+      phone,
+      image: `https://picsum.photos/seed/${Math.random()}/400/400`
+    });
+
+    // If user is logged in, update their local storage to reflect they have a profile
+    const savedUser = localStorage.getItem('buildflow_user');
+    if (savedUser) {
+      const user = JSON.parse(savedUser);
+      if (user.role === 'worker') {
+        // Just ensuring the name matches for our simple storage lookup
+        user.name = name;
+        localStorage.setItem('buildflow_user', JSON.stringify(user));
+      }
+    }
+
     // Simulate API call
     setTimeout(() => {
       setLoading(false);
@@ -52,14 +81,14 @@ export default function WorkerRegistration() {
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Full Name</label>
               <div className="relative">
                 <UserPlus className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                <input required type="text" placeholder="e.g. Rajesh Kumar" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
+                <input required name="name" type="text" placeholder="e.g. Rajesh Kumar" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Specialty</label>
               <div className="relative">
                 <Briefcase className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                <select required className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none appearance-none">
+                <select required name="specialty" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none appearance-none">
                   <option value="">Select Specialty</option>
                   <option value="masonry">Masonry</option>
                   <option value="electrical">Electrical</option>
@@ -73,14 +102,14 @@ export default function WorkerRegistration() {
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Phone Number</label>
               <div className="relative">
                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                <input required type="tel" placeholder="+91 98765 43210" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
+                <input required name="phone" type="tel" placeholder="+91 98765 43210" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                <input required type="email" placeholder="rajesh@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
+                <input required name="email" type="email" placeholder="rajesh@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
               </div>
             </div>
           </div>
@@ -100,7 +129,7 @@ export default function WorkerRegistration() {
 
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Expected Hourly Rate (₹)</label>
-            <input required type="number" placeholder="e.g. 500" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 px-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
+            <input required name="hourlyRate" type="number" placeholder="e.g. 500" className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 px-4 text-white focus:ring-2 focus:ring-amber-500/50 outline-none" />
           </div>
 
           <button 

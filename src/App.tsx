@@ -21,6 +21,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { User, UserRole } from './types';
 import { NotificationProvider, useNotifications } from './NotificationContext';
+import { OrderProvider } from './OrderContext';
 
 // Pages
 import Home from './pages/Home';
@@ -129,26 +130,29 @@ const Sidebar = ({ isOpen, toggle, user, onLogout }: { isOpen: boolean, toggle: 
               />
             ))}
             
-            <div className={cn("pt-4 pb-2", !isOpen && "hidden")}>
+            <div className={cn("pt-4 pb-2", (!isOpen || (user && (user.role === 'worker' || user.role === 'contractor'))) && "hidden")}>
               <span className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Partner Portal</span>
             </div>
-            <NavItem to="/auth" icon={UserPlus} label="Register as Partner" active={location.pathname === '/auth'} collapsed={!isOpen} />
+            {!user || (user.role !== 'worker' && user.role !== 'contractor') ? (
+              <NavItem to="/auth" icon={UserPlus} label="Register as Partner" active={location.pathname === '/auth'} collapsed={!isOpen} />
+            ) : null}
             <NavItem to="/dashboard" icon={UserCircle} label="My Account" active={location.pathname === '/dashboard'} collapsed={!isOpen} />
-          </nav>
-
-          <div className="mt-auto pt-4 border-t border-slate-800">
-            {user ? (
+            {user && (
               <button 
                 onClick={onLogout}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 w-full rounded-xl text-slate-400 hover:bg-red-500/10 hover:text-red-500 transition-all mb-4",
+                  "flex items-center gap-3 px-4 py-3 w-full rounded-xl transition-all duration-200 group text-slate-400 hover:bg-red-500/10 hover:text-red-500",
                   !isOpen && "justify-center px-0"
                 )}
               >
-                <LogOut size={20} className="shrink-0" />
-                {isOpen && <span className="font-medium">Logout</span>}
+                <LogOut size={20} className="transition-transform group-hover:scale-110 shrink-0" />
+                {isOpen && <span className="font-medium truncate">Logout</span>}
               </button>
-            ) : (
+            )}
+          </nav>
+
+          <div className="mt-auto pt-4 border-t border-slate-800">
+            {!user && (
               <Link 
                 to="/auth"
                 className={cn(
@@ -198,13 +202,7 @@ function AppContent() {
 
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('buildflow_user');
-    return saved ? JSON.parse(saved) : {
-      id: 'admin-1',
-      name: 'Mohammed Amaan',
-      email: 'amaan@example.com',
-      role: 'admin',
-      avatar: 'https://picsum.photos/seed/user/100/100'
-    };
+    return saved ? JSON.parse(saved) : null;
   });
 
   const handleLogout = () => {
@@ -350,7 +348,9 @@ function AppContent() {
 export default function App() {
   return (
     <NotificationProvider>
-      <AppContent />
+      <OrderProvider>
+        <AppContent />
+      </OrderProvider>
     </NotificationProvider>
   );
 }

@@ -7,8 +7,11 @@ import {
   ArrowUpRight,
   Calendar,
   CheckCircle2,
-  Calculator
+  Calculator,
+  Briefcase
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { User } from '../types';
 
 const StatCard = ({ label, value, trend, icon: Icon, color }: any) => (
   <motion.div
@@ -33,18 +36,49 @@ const StatCard = ({ label, value, trend, icon: Icon, color }: any) => (
 );
 
 export default function Home() {
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('buildflow_user');
+    if (saved) setUser(JSON.parse(saved));
+  }, []);
+
+  const role = user?.role || 'visitor';
+
   return (
     <div className="space-y-10">
       <header>
-        <h1 className="text-3xl font-bold text-white mb-2">Project Overview</h1>
-        <p className="text-slate-400">Welcome back! Here's what's happening with your construction projects today.</p>
+        <div className="flex items-center gap-3 mb-2">
+          <span className="px-2 py-1 rounded bg-amber-500/10 text-amber-500 text-[10px] font-bold uppercase tracking-widest">
+            {role} Overview
+          </span>
+        </div>
+        <h1 className="text-3xl font-bold text-white mb-2">
+          {role === 'worker' ? 'Your Work Dashboard' : 'Project Overview'}
+        </h1>
+        <p className="text-slate-400">
+          {role === 'worker' 
+            ? 'Manage your shifts, view job offers and track your earnings.' 
+            : 'Welcome back! Here\'s what\'s happening with your construction projects today.'}
+        </p>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard label="Active Workers" value="24" trend="+12%" icon={Users} color="bg-blue-500" />
-        <StatCard label="Material Orders" value="156" trend="+5%" icon={Package} color="bg-amber-500" />
-        <StatCard label="Pending Estimates" value="8" trend="-2%" icon={Clock} color="bg-purple-500" />
-        <StatCard label="Completion Rate" value="78%" trend="+8%" icon={CheckCircle2} color="bg-emerald-500" />
+        {role === 'worker' ? (
+          <>
+            <StatCard label="Jobs Completed" value="12" trend="+2" icon={CheckCircle2} color="bg-emerald-500" />
+            <StatCard label="Total Earnings" value="₹45,200" trend="+12%" icon={TrendingUp} color="bg-blue-500" />
+            <StatCard label="Active Bids" value="3" trend="High" icon={Briefcase} color="bg-purple-500" />
+            <StatCard label="Avg. Rating" value="4.9" trend="Stable" icon={Users} color="bg-amber-500" />
+          </>
+        ) : (
+          <>
+            <StatCard label="Active Workers" value="24" trend="+12%" icon={Users} color="bg-blue-500" />
+            <StatCard label="Material Orders" value="156" trend="+5%" icon={Package} color="bg-amber-500" />
+            <StatCard label="Pending Estimates" value="8" trend="-2%" icon={Clock} color="bg-purple-500" />
+            <StatCard label="Completion Rate" value="78%" trend="+8%" icon={CheckCircle2} color="bg-emerald-500" />
+          </>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

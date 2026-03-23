@@ -18,10 +18,26 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [user, setUser] = useState<User | null>(null);
 
+  // Sync user state with localStorage
   useEffect(() => {
-    const savedUser = localStorage.getItem('buildflow_user');
-    if (savedUser) setUser(JSON.parse(savedUser));
+    const checkUser = () => {
+      const savedUser = localStorage.getItem('buildflow_user');
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser);
+        if (JSON.stringify(parsed) !== JSON.stringify(user)) {
+          setUser(parsed);
+        }
+      } else if (user) {
+        setUser(null);
+      }
+    };
 
+    checkUser();
+    const interval = setInterval(checkUser, 1000); // Poll for changes
+    return () => clearInterval(interval);
+  }, [user]);
+
+  useEffect(() => {
     const savedNotifications = localStorage.getItem('buildflow_notifications');
     if (savedNotifications) setNotifications(JSON.parse(savedNotifications));
 
@@ -67,19 +83,30 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const updateBookingStatus = (bookingId: string, status: BookingStatus) => {
-    setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status } : b));
+    let targetBooking: Booking | undefined;
     
-    const booking = bookings.find(b => b.id === bookingId);
-    if (booking) {
-      // Notify the customer
-      addNotification({
-        userId: booking.customerId,
-        title: `Booking ${status.charAt(0).toUpperCase() + status.slice(1)}`,
-        message: `${booking.providerName} has ${status} your booking request.`,
-        type: 'booking_response',
-        relatedId: booking.id,
+    setBookings(prev => {
+      const updated = prev.map(b => {
+        if (b.id === bookingId) {
+          targetBooking = { ...b, status };
+          return targetBooking;
+        }
+        return b;
       });
-    }
+      
+      if (targetBooking) {
+        // Notify the customer
+        addNotification({
+          userId: targetBooking.customerId,
+          title: `Booking ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+          message: `${targetBooking.providerName} has ${status} your booking request.`,
+          type: 'booking_response',
+          relatedId: targetBooking.id,
+        });
+      }
+      
+      return updated;
+    });
   };
 
   const markAsRead = (id: string) => {

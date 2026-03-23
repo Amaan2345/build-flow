@@ -16,6 +16,7 @@ export interface Worker {
   hourlyRate: number;
   image: string;
   availability: boolean;
+  phone?: string;
 }
 
 export interface ProjectPlan {
@@ -24,6 +25,13 @@ export interface ProjectPlan {
   description: string;
   imageUrl: string;
   category: string;
+  details?: string;
+  specifications?: {
+    area: string;
+    floors: string;
+    rooms: string;
+    estimatedCost: string;
+  };
 }
 
 export type UserRole = 'admin' | 'customer' | 'worker' | 'contractor';
@@ -71,6 +79,7 @@ export interface Contractor {
   projectsCompleted: number;
   image: string;
   availability: boolean;
+  phone?: string;
 }
 
 export interface Order {
