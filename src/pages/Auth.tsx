@@ -219,8 +219,8 @@ export default function Auth() {
                 {mode === 'login' ? 'Login' : 'Create Account'} <ArrowRight size={20} />
               </>
             )}
-          </button>
-        </form>
+          </button> 
+        </form> 
 
         <div className="mt-8 text-center">
           <p className="text-slate-500 text-sm">
